@@ -58,6 +58,7 @@
     .profile-panel form button { flex: 0 0 auto; margin: 0; padding: 7px 10px }
     .profile-panel form p, #save-message { min-height: 1.2em; color: #ad72ff; font-size: .72rem }
     #save-message { color: #ffcf70 }
+    .profile-panel .code-list { font-family: inherit }
     @media (max-width: 520px) {
       .floating-menu { right: 8px; bottom: 8px }
       .profile-panel { width: min(320px, calc(100vw - 16px)); max-height: 72vh }
@@ -110,8 +111,10 @@
       <ul id="achievement-list"></ul>
       <h3>ARSIP 50 RUN TERBARU</h3>
       <ol id="run-archive"></ol>
+      <h3>5 KODE UNTUK GUEST</h3>
+      <ul class="code-list" id="public-code-list"></ul>
       <form id="secret-form">
-        <label for="secret-code">KODE RAHASIA · kosmetik saja</label>
+        <label for="secret-code">MASUKKAN KODE · kosmetik saja</label>
         <div>
           <input id="secret-code" type="text" maxlength="24" autocomplete="off" placeholder="Masukkan kode">
           <button type="submit">BUKA</button>
@@ -147,11 +150,22 @@
     { id: "level-50", name: "Capai level 50", title: "Neon Ace", test: p => p.level >= 50 },
     { id: "level-100", name: "Capai level 100", title: "Neon Legend", test: p => p.level >= 100 }
   ];
-  const cosmeticCodes = { VIOLETPIXEL: "violet" };
   const palettes = {
-    cyan: { head: "#b4fff8", body: "#00cfe8", glow: "#00e5ff" },
-    violet: { head: "#f4d5ff", body: "#ad72ff", glow: "#a855f7" }
+    cyan: { name: "Cyan", head: "#b4fff8", body: "#00cfe8", glow: "#00e5ff" },
+    violet: { name: "Violet", head: "#f4d5ff", body: "#ad72ff", glow: "#a855f7" },
+    emerald: { name: "Emerald", head: "#c5ffe1", body: "#16c784", glow: "#16c784" },
+    amber: { name: "Amber", head: "#fff1bd", body: "#f5a623", glow: "#ffbf3f" },
+    crimson: { name: "Crimson", head: "#ffd1d8", body: "#ff4267", glow: "#ff4267" },
+    ice: { name: "Ice", head: "#e1fbff", body: "#66d9ef", glow: "#66d9ef" }
   };
+  const publicCodes = [
+    { code: "7KQ4M9XZ", cosmetic: "violet" },
+    { code: "N2V8R6PA", cosmetic: "emerald" },
+    { code: "C5W3H7YT", cosmetic: "amber" },
+    { code: "B9F2J6KD", cosmetic: "crimson" },
+    { code: "L4X8P3QM", cosmetic: "ice" }
+  ];
+  const codeRewards = new Map(publicCodes.map(item => [item.code, item.cosmetic]));
   let snake, dir, nextDir, food, score = 0, timer = null, state = "ready";
   let elapsedMs = 0, runXpEarned = 0, paidMinutes = 0, lastClockAt = null;
   let runStarted = false, persistenceAvailable = true;
@@ -189,7 +203,7 @@
       Array.isArray(p.unlockedTitles) && p.unlockedTitles.every(title => typeof title === "string") &&
       p.unlockedTitles.includes("Rookie") && p.unlockedTitles.includes(p.activeTitle) &&
       Array.isArray(p.unlockedCosmetics) &&
-      p.unlockedCosmetics.every(id => id === "cyan" || id === "violet") &&
+      p.unlockedCosmetics.every(id => Object.prototype.hasOwnProperty.call(palettes, id)) &&
       p.unlockedCosmetics.includes("cyan") && p.unlockedCosmetics.includes(p.activeCosmetic) &&
       Array.isArray(p.runs) && p.runs.length <= runLimit &&
       p.runs.every(run => run && nonNegativeInteger(run.score) &&
@@ -246,6 +260,16 @@
     });
   }
 
+  function renderCodeList(elementId, codes) {
+    const list = document.querySelector(`#${elementId}`);
+    list.replaceChildren();
+    codes.forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = `${item.code} · tema ${palettes[item.cosmetic].name}`;
+      list.append(li);
+    });
+  }
+
   function renderProfile() {
     profile.level = levelFor(profile.xp);
     document.querySelector("#guest-id").textContent = `${profile.playerId} · tersimpan di browser ini`;
@@ -271,14 +295,15 @@
 
     const cosmeticSelect = document.querySelector("#cosmetic-select");
     cosmeticSelect.replaceChildren();
-    [["cyan", "Cyan"], ["violet", "Violet"]].forEach(([id, name]) => {
+    Object.entries(palettes).forEach(([id, palette]) => {
       if (!profile.unlockedCosmetics.includes(id)) return;
       const option = document.createElement("option");
       option.value = id;
-      option.textContent = name;
+      option.textContent = palette.name;
       cosmeticSelect.append(option);
     });
     cosmeticSelect.value = profile.activeCosmetic;
+    renderCodeList("public-code-list", publicCodes);
 
     const achievementList = document.querySelector("#achievement-list");
     achievementList.replaceChildren();
@@ -526,7 +551,7 @@
   document.querySelector("#secret-form").addEventListener("submit", e => {
     e.preventDefault();
     const code = document.querySelector("#secret-code").value.trim().toUpperCase();
-    const cosmetic = cosmeticCodes[code];
+    const cosmetic = codeRewards.get(code);
     const result = document.querySelector("#secret-result");
     if (!cosmetic) {
       result.textContent = "Kode tidak dikenal.";
@@ -539,7 +564,7 @@
     profile.unlockedCosmetics.push(cosmetic);
     profile.activeCosmetic = cosmetic;
     document.querySelector("#secret-code").value = "";
-    result.textContent = "Tema Violet terbuka! Ini hanya kosmetik.";
+    result.textContent = `Tema ${palettes[cosmetic].name} terbuka! XP dan skor tidak berubah.`;
     saveProfile();
     renderProfile();
     draw();
