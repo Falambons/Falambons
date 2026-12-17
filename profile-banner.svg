@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-labelledby="title desc">
+  <title id="title">Falambons cyberpunk profile banner</title>
+  <desc id="desc">Dark holographic banner with cyan and violet accents.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070B18" />
+      <stop offset="100%" stop-color="#121026" />
+    </linearGradient>
+    <radialGradient id="cyan-glow">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#00E5FF" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="violet-glow">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 H 0 V 32" fill="none" stroke="#00E5FF" stroke-opacity="0.09" stroke-width="1" />
+    </pattern>
+    <filter id="soft-glow" x="-30%" y="-50%" width="160%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="260" rx="18" fill="url(#background)" />
+  <rect width="1200" height="260" rx="18" fill="url(#grid)" />
+  <circle cx="140" cy="42" r="300" fill="url(#cyan-glow)" />
+  <circle cx="1110" cy="250" r="300" fill="url(#violet-glow)" />
+  <path d="M 0 205 H 250 L 285 190 H 405" fill="none" stroke="#00E5FF" stroke-opacity="0.62" stroke-width="2" />
+  <path d="M 1200 58 H 970 L 940 76 H 835" fill="none" stroke="#A855F7" stroke-opacity="0.72" stroke-width="2" />
+  <circle cx="405" cy="190" r="4" fill="#00E5FF" filter="url(#soft-glow)" />
+  <circle cx="835" cy="76" r="4" fill="#A855F7" filter="url(#soft-glow)" />
+  <text x="600" y="112" text-anchor="middle" fill="#EAFBFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="54" font-weight="700" letter-spacing="10" filter="url(#soft-glow)">FALAMBONS</text>
+  <text x="600" y="154" text-anchor="middle" fill="#BFA2FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" letter-spacing="4">WEB / EXPERIMENTAL PROJECTS</text>
+  <text x="54" y="55" fill="#7F9BB8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" letter-spacing="2">PROFILE // 01</text>
+  <text x="1146" y="55" text-anchor="end" fill="#7F9BB8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" letter-spacing="2">HOLOGRAPHIC</text>
+</svg>
