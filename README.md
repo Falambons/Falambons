@@ -6,9 +6,15 @@
 
 Building practical tools and small experiments across web, Android, Python, and PHP.
 
+[![Website](https://img.shields.io/badge/Website-falambons.gt.tc-00D4FF?style=for-the-badge&logo=googlechrome&logoColor=white)](https://falambons.gt.tc)
+[![GitHub followers](https://img.shields.io/github/followers/Falambons?label=Followers&style=for-the-badge&logo=github&color=181717)](https://github.com/Falambons?tab=followers)
+![Profile views](https://komarev.com/ghpvc/?username=Falambons&label=Profile%20views&color=00D4FF&style=for-the-badge)
+
 [![GitHub](https://img.shields.io/badge/GitHub-Falambons-181717?style=for-the-badge&logo=github)](https://github.com/Falambons)
 
 </div>
+
+> Profile views are an approximate counter of badge loads, not a count of unique visitors. GitHub profile READMEs cannot reliably show how many people are online right now.
 
 ## Featured Projects
 
