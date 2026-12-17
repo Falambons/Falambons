@@ -8,11 +8,8 @@
 
 Building practical tools and small experiments across web, Android, Python, and PHP.
 
-[![Website](https://img.shields.io/badge/Website-falambons.gt.tc-00D4FF?style=for-the-badge&logo=googlechrome&logoColor=white)](https://falambons.gt.tc)
 [![GitHub followers](https://img.shields.io/github/followers/Falambons?label=Followers&style=for-the-badge&logo=github&color=181717)](https://github.com/Falambons?tab=followers)
 ![Profile views](https://komarev.com/ghpvc/?username=Falambons&label=Profile%20views&color=00D4FF&style=for-the-badge)
-
-[![GitHub](https://img.shields.io/badge/GitHub-Falambons-0B1020?style=for-the-badge&logo=github&logoColor=00E5FF)](https://github.com/Falambons)
 
 </div>
 
@@ -55,22 +52,27 @@ Building practical tools and small experiments across web, Android, Python, and 
   <img src="https://img.shields.io/badge/JavaScript-0B1020?style=for-the-badge&logo=javascript&logoColor=A855F7" alt="JavaScript">
 </p>
 
-## GitHub Overview
+## 🚀 Current Mission
+
+- 🌐 Exploring web development and automation
+- 🧪 Building small tools and practical experiments
+- ⚙️ Improving code quality and project documentation
+
+## 📊 GitHub Stats
 
 <div align="center">
 
-<img height="170" src="https://github-readme-stats.vercel.app/api?username=Falambons&show_icons=true&theme=tokyonight&hide_border=true&include_all_commits=true" alt="Falambons GitHub stats">
-<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Falambons&layout=compact&theme=tokyonight&hide_border=true" alt="Top languages">
+<img width="400" height="170" src="https://github-readme-stats.vercel.app/api?username=Falambons&show_icons=true&theme=tokyonight&hide_border=true&include_all_commits=true&card_width=400" alt="Falambons GitHub stats">
+<img width="400" height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Falambons&layout=compact&theme=tokyonight&hide_border=true&card_width=400" alt="Top languages">
 
 </div>
 
-## Currently
-
-- Exploring web development and automation
-- Building small tools and practical experiments
-- Improving code quality and project documentation
+## 🤝 Let's Connect
 
 <div align="center">
+
+[![Website](https://img.shields.io/badge/Website-falambons.gt.tc-00D4FF?style=for-the-badge&logo=googlechrome&logoColor=white)](https://falambons.gt.tc)
+[![GitHub](https://img.shields.io/badge/GitHub-Falambons-0B1020?style=for-the-badge&logo=github&logoColor=00E5FF)](https://github.com/Falambons)
 
 **Thanks for visiting — feel free to explore my repositories.**
 
