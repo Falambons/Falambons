@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B1020,65:111827,100:30105D&height=190&section=header&text=FALAMBONS&fontSize=54&fontColor=EAFBFF&animation=fadeIn&fontAlignY=35&desc=WEB%20%2F%20EXPERIMENTAL%20PROJECTS&descAlignY=58&descSize=15" alt="Dark holographic cyan and violet cyberpunk banner">
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0B1020&height=190&section=header&text=FALAMBONS&fontSize=54&fontColor=00E5FF&animation=fadeIn&fontAlignY=35&desc=WEB%20%2F%20EXPERIMENTAL%20PROJECTS&descAlignY=58&descSize=15&descColor=A855F7" alt="Dark holographic cyan and violet cyberpunk banner">
 
 ![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1000&color=00E5FF&center=true&vCenter=true&width=500&lines=%3E+Hello%2C+world!;%3E+Building+cool+projects;%3E+Welcome+to+my+profile)
 
