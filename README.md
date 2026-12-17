@@ -66,6 +66,8 @@ Building practical tools and small experiments across web, Android, Python, and 
   </a>
 </p>
 
+Neon Snake's optional online guest accounts, verified leaderboards, and level-50 announcements use Supabase. See [`SUPABASE_SETUP.md`](SUPABASE_SETUP.md) for deployment and security requirements.
+
 ## 📊 GitHub Stats
 
 <div align="center">

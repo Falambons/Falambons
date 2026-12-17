@@ -1,0 +1,10 @@
+project_id = "neon-snake"
+
+[functions.start-run]
+verify_jwt = true
+
+[functions.submit-run]
+verify_jwt = true
+
+[functions.leaderboard]
+verify_jwt = true

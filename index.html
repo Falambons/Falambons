@@ -16,8 +16,10 @@
     h1 { margin: 4px; color: #00e5ff; letter-spacing: .12em; text-shadow: 0 0 18px #00e5ff88 }
     .tag { color: #ad72ff; letter-spacing: .2em; font-size: .75rem }
     .panel { padding: 16px; border: 1px solid #00e5ff66; border-radius: 12px; background: #0a111bef }
-    .scores { display: flex; justify-content: space-between; margin-bottom: 10px; color: #8ca9ba }
+    .scores { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; color: #8ca9ba }
     .scores b { display: block; color: #00e5ff; font-size: 1.2rem }
+    .scores span { min-width: 0; font-size: .72rem }
+    .scores b { font-size: clamp(.85rem, 3.5vw, 1.2rem) }
     canvas { display: block; width: min(100%, 400px); height: auto; margin: auto; border: 1px solid #244555 }
     button, a {
       border: 1px solid #00e5ff88; border-radius: 6px; padding: 9px 14px;
@@ -59,6 +61,18 @@
     .profile-panel form p, #save-message { min-height: 1.2em; color: #ad72ff; font-size: .72rem }
     #save-message { color: #ffcf70 }
     .profile-panel .code-list { font-family: inherit }
+    .profile-panel .archive-toggle, .leaderboard-tabs button { margin: 4px 2px; padding: 6px 8px; font-size: .68rem }
+    .leaderboard-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px }
+    .leaderboard-tabs button[aria-pressed="true"] { color: #07111a; background: #00e5ff }
+    .online-status { color: #9ab4c3; font-size: .72rem }
+    #milestone-feed li { color: #ffcf70 }
+    #toast {
+      position: fixed; top: 16px; left: 50%; z-index: 10; width: min(92vw, 440px);
+      padding: 12px 16px; border: 1px solid #ad72ff; border-radius: 8px;
+      color: #f4eaff; background: #160f25f5; box-shadow: 0 0 22px #ad72ff55;
+      transform: translate(-50%, -150%); transition: transform .25s ease;
+    }
+    #toast.visible { transform: translate(-50%, 0) }
     @media (max-width: 520px) {
       .floating-menu { right: 8px; bottom: 8px }
       .profile-panel { width: min(320px, calc(100vw - 16px)); max-height: 72vh }
@@ -74,6 +88,7 @@
       <div class="scores">
         <span>SCORE<b id="score">0</b></span>
         <span>BEST<b id="best">0</b></span>
+        <span>LEVEL / XP<b id="hud-progress">1 · 0 XP</b></span>
         <span>STATUS<b id="status">READY</b></span>
       </div>
       <canvas id="board" width="400" height="400" aria-label="Permainan Snake"></canvas>
@@ -94,7 +109,7 @@
   </main>
   <aside class="floating-menu">
     <section class="profile-panel" id="profile-panel" aria-label="Progres pemain" hidden>
-      <h2>PROFIL LOKAL</h2>
+      <h2>PROFIL &amp; PROGRES</h2>
       <div class="profile-meta" id="guest-id"></div>
       <div class="profile-xp-label">
         <span id="level-label">LEVEL 1</span>
@@ -103,14 +118,26 @@
       <progress id="xp-progress" max="100" value="0" aria-label="Progres XP"></progress>
       <div class="profile-xp-label"><span id="xp-label">0 XP</span><span id="next-level-label">100 XP ke level berikutnya</span></div>
       <p class="profile-stats" id="profile-stats"></p>
+      <p class="online-status" id="online-status" aria-live="polite">ONLINE: menghubungkan...</p>
+      <p class="online-status" id="online-summary"></p>
       <label for="title-select">TITLE AKTIF</label>
       <select id="title-select" aria-label="Pilih title pemain"></select>
       <label for="cosmetic-select">TEMA SNAKE</label>
       <select id="cosmetic-select" aria-label="Pilih tema Snake"></select>
       <h3>PENCAPAIAN</h3>
       <ul id="achievement-list"></ul>
-      <h3>ARSIP 50 RUN TERBARU</h3>
+      <h3>RIWAYAT RUN</h3>
       <ol id="run-archive"></ol>
+      <button class="archive-toggle" id="archive-toggle" type="button">LIHAT 50 RUN</button>
+      <h3>LEADERBOARD GLOBAL</h3>
+      <div class="leaderboard-tabs" role="group" aria-label="Urutkan leaderboard">
+        <button type="button" data-board="xp" aria-pressed="true">XP</button>
+        <button type="button" data-board="score" aria-pressed="false">TOP SCORE</button>
+        <button type="button" data-board="time" aria-pressed="false">WAKTU</button>
+      </div>
+      <ol id="leaderboard-list"></ol>
+      <h3>PENGUMUMAN GLOBAL</h3>
+      <ul id="milestone-feed"></ul>
       <h3>5 KODE UNTUK GUEST</h3>
       <ul class="code-list" id="public-code-list"></ul>
       <form id="secret-form">
@@ -125,8 +152,12 @@
     </section>
     <button id="profile-toggle" type="button" aria-expanded="false" aria-controls="profile-panel">✦ PROGRES</button>
   </aside>
+  <div id="toast" role="status" aria-live="polite"></div>
 <script>
 (() => {
+  const ONLINE_FEATURES_ENABLED = false;
+  const SUPABASE_URL = "https://ztilaryxrbyoihkyckrd.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_t6Qg2x9x5olL_FqjL8GP3A_L30cBrUV";
   const canvas = document.querySelector("#board");
   const ctx = canvas.getContext("2d");
   const scoreEl = document.querySelector("#score");
@@ -137,6 +168,8 @@
   const cell = 20, count = 20, maxLevel = 100, xpPerLevel = 100, runLimit = 50;
   const storageKey = "neon-snake-profile-v1";
   const legacyBestKey = "neon-snake-best";
+  const toast = document.querySelector("#toast");
+  const archiveToggle = document.querySelector("#archive-toggle");
   const dirs = {
     up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
     left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
@@ -169,6 +202,190 @@
   let snake, dir, nextDir, food, score = 0, timer = null, state = "ready";
   let elapsedMs = 0, runXpEarned = 0, paidMinutes = 0, lastClockAt = null;
   let runStarted = false, persistenceAvailable = true;
+  let activeOnlineRun = null, onlineClient = null, onlineGuestLabel = "";
+  let backendAvailable = false;
+  let startPending = false, showAllRuns = false, selectedBoard = "xp";
+  let toastTimer = null;
+  let boardData = { xp: [], score: [], time: [] };
+  const milestoneIds = new Set();
+  let backendReady = Promise.resolve(null);
+
+  function showToast(message) {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList?.add("visible");
+    if (typeof window !== "undefined") {
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList?.remove("visible"), 3600);
+    }
+  }
+
+  function setOnlineStatus(message) {
+    const element = document.querySelector("#online-status");
+    if (element) element.textContent = `ONLINE: ${message}`;
+  }
+
+  function renderOnlineSummary(stats) {
+    const element = document.querySelector("#online-summary");
+    if (!element || !stats) return;
+    const label = stats.guestLabel || onlineGuestLabel || "Guest";
+    element.textContent =
+      `${label} · ${Number(stats.xp || 0).toLocaleString("id-ID")} XP · level ${stats.level || 1} · top ${stats.bestScore || 0}`;
+  }
+
+  function seededRandom(seed) {
+    let value = seed >>> 0;
+    if (value === 0) value = 0x6d2b79f5;
+    return () => {
+      value ^= value << 13;
+      value ^= value >>> 17;
+      value ^= value << 5;
+      return (value >>> 0) / 0x100000000;
+    };
+  }
+
+  function addMilestone(event, announce = false) {
+    if (!event || !event.id || milestoneIds.has(event.id)) return;
+    milestoneIds.add(event.id);
+    const feed = document.querySelector("#milestone-feed");
+    if (feed) {
+      const item = document.createElement("li");
+      item.textContent = `${event.guest_label} mencapai level 50 · title: Neon Ace`;
+      feed.prepend(item);
+      while (feed.children.length > 5) feed.removeChild(feed.lastChild);
+    }
+    if (announce) showToast(`${event.guest_label} mencapai level 50 · Neon Ace!`);
+  }
+
+  function renderLeaderboard() {
+    const list = document.querySelector("#leaderboard-list");
+    if (!list) return;
+    list.replaceChildren();
+    const rows = boardData[selectedBoard] || [];
+    if (!rows.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "Belum ada data online.";
+      list.append(empty);
+      return;
+    }
+    rows.forEach((row, index) => {
+      const item = document.createElement("li");
+      let metric = "";
+      if (selectedBoard === "xp") metric = `${Number(row.total_xp).toLocaleString("id-ID")} XP · level ${row.level}`;
+      if (selectedBoard === "score") metric = `skor ${row.best_score}`;
+      if (selectedBoard === "time") metric = formatDuration(row.total_play_seconds);
+      item.textContent = `${index + 1}. ${row.guest_label} · ${metric}`;
+      list.append(item);
+    });
+  }
+
+  async function refreshLeaderboard() {
+    if (!onlineClient) return;
+    const { data, error } = await onlineClient.functions.invoke("leaderboard");
+    if (error) throw error;
+    boardData = data;
+    renderLeaderboard();
+  }
+
+  async function loadMilestones() {
+    if (!onlineClient) return;
+    const { data, error } = await onlineClient.from("milestone_events")
+      .select("id,guest_label,level,created_at")
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (error) throw error;
+    (data || []).reverse().forEach(event => addMilestone(event));
+  }
+
+  async function initializeBackend() {
+    if (typeof window === "undefined") {
+      setOnlineStatus("offline · progres lokal tetap aktif");
+      return null;
+    }
+    let sdk = window.supabase;
+    if (!sdk?.createClient) {
+      let script = document.querySelector("#supabase-sdk");
+      let shouldLoad = false;
+      if (!script) {
+        script = document.createElement("script");
+        script.id = "supabase-sdk";
+        script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+        script.async = true;
+        shouldLoad = true;
+      }
+      if (script.dataset.failed === "true") {
+        setOnlineStatus("offline · progres lokal tetap aktif");
+        return null;
+      }
+      sdk = await new Promise(resolve => {
+        let settled = false;
+        let timeoutId;
+        const finish = value => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timeoutId);
+          resolve(value);
+        };
+        script.addEventListener("load", () => finish(window.supabase), { once: true });
+        script.addEventListener("error", () => finish(null), { once: true });
+        timeoutId = window.setTimeout(() => finish(window.supabase), 5000);
+        if (shouldLoad) document.head.append(script);
+      });
+    }
+    if (!sdk?.createClient) {
+      setOnlineStatus("offline · progres lokal tetap aktif");
+      return null;
+    }
+
+    onlineClient = sdk.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
+    const { data: sessionData, error: sessionError } = await onlineClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      const { error } = await onlineClient.auth.signInAnonymously();
+      if (error) throw error;
+    }
+
+    const { data: profileData, error: profileError } = await onlineClient.rpc("my_guest_profile");
+    if (profileError) throw profileError;
+    if (profileData) {
+      onlineGuestLabel = profileData.guestLabel;
+      document.querySelector("#guest-id").textContent =
+        `${onlineGuestLabel} · akun guest online`;
+      renderOnlineSummary(profileData);
+    }
+
+    backendAvailable = true;
+    setOnlineStatus("Guest siap");
+    onlineClient.channel("neon-snake-milestones")
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "milestone_events"
+      }, payload => addMilestone(payload.new, true))
+      .subscribe(status => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.warn("Realtime milestone feed connection:", status);
+        }
+      });
+    const results = await Promise.allSettled([refreshLeaderboard(), loadMilestones()]);
+    results.filter(result => result.status === "rejected").forEach(result =>
+      console.warn("Online panel data is temporarily unavailable:", result.reason));
+    return onlineClient;
+  }
+
+  if (ONLINE_FEATURES_ENABLED) {
+    backendReady = initializeBackend().catch(error => {
+      console.warn("Neon Snake online features unavailable:", error);
+      onlineClient = null;
+      backendAvailable = false;
+      setOnlineStatus("offline · progres lokal tetap aktif");
+      return null;
+    });
+  } else {
+    setOnlineStatus("online menunggu backend dan CAPTCHA");
+  }
 
   function levelFor(xp) {
     return Math.min(maxLevel, Math.floor(xp / xpPerLevel) + 1);
@@ -256,6 +473,7 @@
       if (item.test(profile) && !profile.achievements.includes(item.id)) {
         profile.achievements.push(item.id);
         if (!profile.unlockedTitles.includes(item.title)) profile.unlockedTitles.push(item.title);
+        showToast(`Pencapaian terbuka: ${item.name} · ${item.title}`);
       }
     });
   }
@@ -272,8 +490,12 @@
 
   function renderProfile() {
     profile.level = levelFor(profile.xp);
-    document.querySelector("#guest-id").textContent = `${profile.playerId} · tersimpan di browser ini`;
+    document.querySelector("#guest-id").textContent = onlineGuestLabel
+      ? `${onlineGuestLabel} · akun guest online`
+      : `${profile.playerId} · tersimpan di browser ini`;
     document.querySelector("#level-label").textContent = `LEVEL ${profile.level}`;
+    document.querySelector("#hud-progress").textContent =
+      `${profile.level} · ${profile.xp.toLocaleString("id-ID")} XP`;
     document.querySelector("#title-label").textContent = profile.activeTitle;
     document.querySelector("#xp-label").textContent = `${profile.xp.toLocaleString("id-ID")} XP`;
     const atMax = profile.level >= maxLevel;
@@ -281,7 +503,7 @@
     document.querySelector("#next-level-label").textContent =
       atMax ? "LEVEL MAKSIMUM" : `${xpPerLevel - (profile.xp % xpPerLevel)} XP ke level berikutnya`;
     document.querySelector("#profile-stats").textContent =
-      `Top score ${profile.bestScore} · ${profile.totalGames} run · ${formatDuration(profile.totalPlaySeconds)} bermain`;
+      `Lokal · top score ${profile.bestScore} · ${profile.totalGames} run · ${formatDuration(profile.totalPlaySeconds)} bermain`;
 
     const titleSelect = document.querySelector("#title-select");
     titleSelect.replaceChildren();
@@ -322,13 +544,15 @@
       empty.textContent = "Belum ada run tersimpan.";
       archive.append(empty);
     } else {
-      profile.runs.forEach(run => {
+      profile.runs.slice(0, showAllRuns ? runLimit : 5).forEach(run => {
         const li = document.createElement("li");
         const date = new Date(run.date).toLocaleString("id-ID");
         li.textContent = `${date} · skor ${run.score} · ${formatDuration(run.durationSeconds)} · ${run.xpEarned} XP · ${run.title}`;
         archive.append(li);
       });
     }
+    archiveToggle.hidden = profile.runs.length <= 5;
+    archiveToggle.textContent = showAllRuns ? "TAMPILKAN 5 RUN" : "LIHAT 50 RUN";
   }
 
   function formatDuration(seconds) {
@@ -368,7 +592,8 @@
     for (let y = 0; y < count; y++)
       for (let x = 0; x < count; x++)
         if (!snake.some(p => p.x === x && p.y === y)) free.push({ x, y });
-    return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+    const random = activeOnlineRun ? activeOnlineRun.random : Math.random;
+    return free.length ? free[Math.floor(random() * free.length)] : null;
   }
 
   function tickInterval() {
@@ -396,9 +621,28 @@
     unlockAchievements();
     saveProfile();
     renderProfile();
+    if (activeOnlineRun) submitOnlineRun(activeOnlineRun, result);
+  }
+
+  async function submitOnlineRun(run, result) {
+    activeOnlineRun = null;
+    setOnlineStatus("mengirim run terverifikasi...");
+    try {
+      const { data, error } = await onlineClient.functions.invoke("submit-run", {
+        body: { sessionId: run.sessionId, moves: run.moves, result }
+      });
+      if (error) throw error;
+      renderOnlineSummary(data.stats);
+      setOnlineStatus("run tersimpan");
+      await refreshLeaderboard();
+    } catch (error) {
+      console.error("Neon Snake online run submission failed:", error);
+      setOnlineStatus("run lokal saja · sinkronisasi gagal");
+    }
   }
 
   function reset() {
+    if (startPending) return;
     if (runStarted) finishRun("reset");
     clearInterval(timer);
     timer = null;
@@ -418,9 +662,44 @@
     draw();
   }
 
-  function start() {
-    if (state === "running") return;
+  async function start() {
+    if (state === "running" || startPending) return;
     if (state === "over") reset();
+    startPending = true;
+    statusEl.textContent = "CONNECTING";
+    try {
+      if (!activeOnlineRun && typeof window !== "undefined") {
+        await Promise.race([
+          backendReady,
+          new Promise(resolve => window.setTimeout(() => resolve(null), 3000))
+        ]);
+        if (backendAvailable && onlineClient) {
+          const response = await Promise.race([
+            onlineClient.functions.invoke("start-run"),
+            new Promise((_, reject) => window.setTimeout(
+              () => reject(new Error("Run server timeout")), 3000
+            ))
+          ]);
+          if (response.error) throw response.error;
+          activeOnlineRun = {
+            sessionId: response.data.sessionId,
+            random: seededRandom(response.data.seed),
+            moves: []
+          };
+          onlineGuestLabel = response.data.guestLabel;
+          renderOnlineSummary(response.data.stats);
+          const guestId = document.querySelector("#guest-id");
+          guestId.textContent = `${onlineGuestLabel} · akun guest online`;
+          food = newFood();
+          setOnlineStatus("run siap · guest online");
+        }
+      }
+    } catch (error) {
+      console.warn("Starting this run in local-only mode:", error);
+      activeOnlineRun = null;
+      setOnlineStatus("offline · run ini hanya lokal");
+    }
+    startPending = false;
     if (!runStarted) {
       runStarted = true;
       elapsedMs = 0;
@@ -443,6 +722,7 @@
   function tick() {
     advanceClock();
     dir = nextDir;
+    if (activeOnlineRun) activeOnlineRun.moves.push(dir);
     const head = { x: snake[0].x + dirs[dir].x, y: snake[0].y + dirs[dir].y };
     const eating = food && head.x === food.x && head.y === food.y;
     const body = eating ? snake : snake.slice(0, -1);
@@ -529,6 +809,18 @@
     panel.hidden = !panel.hidden;
     profileToggle.setAttribute("aria-expanded", String(!panel.hidden));
   });
+  archiveToggle.addEventListener("click", () => {
+    showAllRuns = !showAllRuns;
+    renderProfile();
+  });
+  document.querySelectorAll("[data-board]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedBoard = button.dataset.board;
+      document.querySelectorAll("[data-board]").forEach(tab =>
+        tab.setAttribute("aria-pressed", String(tab === button)));
+      renderLeaderboard();
+    });
+  });
   document.addEventListener("click", e => {
     if (!panel.hidden && !panel.contains(e.target) && !profileToggle.contains(e.target)) {
       panel.hidden = true;
@@ -570,6 +862,7 @@
     draw();
   });
   bestEl.textContent = String(profile.bestScore);
+  renderLeaderboard();
   unlockAchievements();
   saveProfile();
   renderProfile();
