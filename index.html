@@ -30,6 +30,38 @@
     .down { grid-area: 2 / 2 } .right { grid-area: 2 / 3 }
     small { display: block; margin: 12px; color: #8ca9ba }
     a { display: inline-block; margin-top: 8px; text-decoration: none }
+    .floating-menu { position: fixed; right: 14px; bottom: 14px; z-index: 5; text-align: left }
+    .floating-menu > button { margin: 0; box-shadow: 0 0 18px #00e5ff33 }
+    .profile-panel {
+      width: min(340px, calc(100vw - 28px)); max-height: min(78vh, 680px); overflow: auto;
+      margin-bottom: 8px; padding: 14px; border: 1px solid #00e5ff88; border-radius: 10px;
+      color: #e6f7ff; background: #0a111bf5; box-shadow: 0 0 24px #00e5ff22;
+    }
+    .profile-panel[hidden] { display: none }
+    .profile-panel h2, .profile-panel h3 { margin: 6px 0; color: #00e5ff }
+    .profile-panel h2 { font-size: 1rem }
+    .profile-panel h3 { margin-top: 14px; font-size: .85rem }
+    .profile-meta, .profile-stats, .profile-xp-label { color: #9ab4c3; font-size: .75rem }
+    .profile-xp-label { display: flex; justify-content: space-between; margin-top: 8px }
+    progress { width: 100%; height: 10px; accent-color: #00e5ff }
+    .profile-panel ul, .profile-panel ol { margin: 6px 0; padding-left: 20px; font-size: .75rem }
+    .profile-panel li { margin: 4px 0; color: #c6d9e3 }
+    .profile-panel li.locked { color: #647d8b }
+    .profile-panel label { display: block; margin-top: 12px; color: #9ab4c3; font-size: .75rem }
+    .profile-panel input, .profile-panel select {
+      min-width: 0; padding: 7px; border: 1px solid #244555; border-radius: 5px;
+      color: #e6f7ff; background: #08111a; font: inherit;
+    }
+    .profile-panel input { width: 100%; margin-top: 4px }
+    .profile-panel select { width: 100%; margin-top: 4px }
+    .profile-panel form > div { display: flex; gap: 6px; margin-top: 6px }
+    .profile-panel form button { flex: 0 0 auto; margin: 0; padding: 7px 10px }
+    .profile-panel form p, #save-message { min-height: 1.2em; color: #ad72ff; font-size: .72rem }
+    #save-message { color: #ffcf70 }
+    @media (max-width: 520px) {
+      .floating-menu { right: 8px; bottom: 8px }
+      .profile-panel { width: min(320px, calc(100vw - 16px)); max-height: 72vh }
+    }
   </style>
 </head>
 <body>
@@ -59,6 +91,37 @@
     </section>
     <a href="https://github.com/Falambons/Falambons">← Kembali ke profil</a>
   </main>
+  <aside class="floating-menu">
+    <section class="profile-panel" id="profile-panel" aria-label="Progres pemain" hidden>
+      <h2>PROFIL LOKAL</h2>
+      <div class="profile-meta" id="guest-id"></div>
+      <div class="profile-xp-label">
+        <span id="level-label">LEVEL 1</span>
+        <span id="title-label">Rookie</span>
+      </div>
+      <progress id="xp-progress" max="100" value="0" aria-label="Progres XP"></progress>
+      <div class="profile-xp-label"><span id="xp-label">0 XP</span><span id="next-level-label">100 XP ke level berikutnya</span></div>
+      <p class="profile-stats" id="profile-stats"></p>
+      <label for="title-select">TITLE AKTIF</label>
+      <select id="title-select" aria-label="Pilih title pemain"></select>
+      <label for="cosmetic-select">TEMA SNAKE</label>
+      <select id="cosmetic-select" aria-label="Pilih tema Snake"></select>
+      <h3>PENCAPAIAN</h3>
+      <ul id="achievement-list"></ul>
+      <h3>ARSIP 50 RUN TERBARU</h3>
+      <ol id="run-archive"></ol>
+      <form id="secret-form">
+        <label for="secret-code">KODE RAHASIA · kosmetik saja</label>
+        <div>
+          <input id="secret-code" type="text" maxlength="24" autocomplete="off" placeholder="Masukkan kode">
+          <button type="submit">BUKA</button>
+        </div>
+        <p id="secret-result" aria-live="polite"></p>
+      </form>
+      <p id="save-message" role="status"></p>
+    </section>
+    <button id="profile-toggle" type="button" aria-expanded="false" aria-controls="profile-panel">✦ PROGRES</button>
+  </aside>
 <script>
 (() => {
   const canvas = document.querySelector("#board");
@@ -66,14 +129,214 @@
   const scoreEl = document.querySelector("#score");
   const bestEl = document.querySelector("#best");
   const statusEl = document.querySelector("#status");
-  const cell = 20, count = 20;
+  const panel = document.querySelector("#profile-panel");
+  const profileToggle = document.querySelector("#profile-toggle");
+  const cell = 20, count = 20, maxLevel = 100, xpPerLevel = 100, runLimit = 50;
+  const storageKey = "neon-snake-profile-v1";
+  const legacyBestKey = "neon-snake-best";
   const dirs = {
     up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
     left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
   };
+  const achievements = [
+    { id: "first-food", name: "Gigitan pertama", title: "Snack Seeker", test: p => p.totalFood >= 1 },
+    { id: "score-10", name: "Skor 10 dalam satu run", title: "Neon Hunter", test: p => p.bestScore >= 10 },
+    { id: "runs-10", name: "Mainkan 10 run", title: "Arcade Regular", test: p => p.totalGames >= 10 },
+    { id: "playtime-60", name: "Bermain selama 60 menit", title: "Night Shift", test: p => p.totalPlaySeconds >= 3600 },
+    { id: "level-10", name: "Capai level 10", title: "Neon Veteran", test: p => p.level >= 10 },
+    { id: "level-50", name: "Capai level 50", title: "Neon Ace", test: p => p.level >= 50 },
+    { id: "level-100", name: "Capai level 100", title: "Neon Legend", test: p => p.level >= 100 }
+  ];
+  const cosmeticCodes = { VIOLETPIXEL: "violet" };
+  const palettes = {
+    cyan: { head: "#b4fff8", body: "#00cfe8", glow: "#00e5ff" },
+    violet: { head: "#f4d5ff", body: "#ad72ff", glow: "#a855f7" }
+  };
   let snake, dir, nextDir, food, score = 0, timer = null, state = "ready";
-  let best = Number(localStorage.getItem("neon-snake-best")) || 0;
-  bestEl.textContent = best;
+  let elapsedMs = 0, runXpEarned = 0, paidMinutes = 0, lastClockAt = null;
+  let runStarted = false, persistenceAvailable = true;
+
+  function levelFor(xp) {
+    return Math.min(maxLevel, Math.floor(xp / xpPerLevel) + 1);
+  }
+
+  function createProfile(bestScore = 0) {
+    return {
+      version: 1,
+      playerId: `GUEST-${Math.floor(100000 + Math.random() * 900000)}`,
+      xp: 0,
+      level: 1,
+      bestScore,
+      totalFood: 0,
+      totalGames: 0,
+      totalPlaySeconds: 0,
+      achievements: [],
+      unlockedTitles: ["Rookie"],
+      activeTitle: "Rookie",
+      unlockedCosmetics: ["cyan"],
+      activeCosmetic: "cyan",
+      runs: []
+    };
+  }
+
+  function validProfile(p) {
+    const nonNegativeInteger = value => Number.isSafeInteger(value) && value >= 0;
+    return p && p.version === 1 && typeof p.playerId === "string" &&
+      nonNegativeInteger(p.xp) && nonNegativeInteger(p.bestScore) &&
+      nonNegativeInteger(p.totalFood) && nonNegativeInteger(p.totalGames) &&
+      nonNegativeInteger(p.totalPlaySeconds) && Array.isArray(p.achievements) &&
+      p.achievements.every(id => achievements.some(a => a.id === id)) &&
+      Array.isArray(p.unlockedTitles) && p.unlockedTitles.every(title => typeof title === "string") &&
+      p.unlockedTitles.includes("Rookie") && p.unlockedTitles.includes(p.activeTitle) &&
+      Array.isArray(p.unlockedCosmetics) &&
+      p.unlockedCosmetics.every(id => id === "cyan" || id === "violet") &&
+      p.unlockedCosmetics.includes("cyan") && p.unlockedCosmetics.includes(p.activeCosmetic) &&
+      Array.isArray(p.runs) && p.runs.length <= runLimit &&
+      p.runs.every(run => run && nonNegativeInteger(run.score) &&
+        nonNegativeInteger(run.durationSeconds) && nonNegativeInteger(run.xpEarned) &&
+        typeof run.date === "string" && Number.isFinite(Date.parse(run.date)) &&
+        typeof run.title === "string" &&
+        ["game-over", "win", "reset"].includes(run.result));
+  }
+
+  function showStorageError(error) {
+    persistenceAvailable = false;
+    console.error("Neon Snake local save failed:", error);
+    document.querySelector("#save-message").textContent =
+      "Penyimpanan lokal bermasalah; progres baru hanya tersimpan selama halaman ini terbuka.";
+  }
+
+  function loadProfile() {
+    let legacyBest = 0;
+    try {
+      const oldValue = Number(localStorage.getItem(legacyBestKey));
+      if (Number.isSafeInteger(oldValue) && oldValue > 0) legacyBest = oldValue;
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return createProfile(legacyBest);
+      const saved = JSON.parse(raw);
+      if (!validProfile(saved)) throw new Error("Saved profile has an unsupported or invalid shape");
+      saved.bestScore = Math.max(saved.bestScore, legacyBest);
+      saved.level = levelFor(saved.xp);
+      return saved;
+    } catch (error) {
+      showStorageError(error);
+      return createProfile(legacyBest);
+    }
+  }
+
+  let profile = loadProfile();
+
+  function saveProfile() {
+    if (!persistenceAvailable) return;
+    profile.level = levelFor(profile.xp);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(profile));
+      document.querySelector("#save-message").textContent = "";
+    } catch (error) {
+      showStorageError(error);
+    }
+  }
+
+  function unlockAchievements() {
+    achievements.forEach(item => {
+      if (item.test(profile) && !profile.achievements.includes(item.id)) {
+        profile.achievements.push(item.id);
+        if (!profile.unlockedTitles.includes(item.title)) profile.unlockedTitles.push(item.title);
+      }
+    });
+  }
+
+  function renderProfile() {
+    profile.level = levelFor(profile.xp);
+    document.querySelector("#guest-id").textContent = `${profile.playerId} · tersimpan di browser ini`;
+    document.querySelector("#level-label").textContent = `LEVEL ${profile.level}`;
+    document.querySelector("#title-label").textContent = profile.activeTitle;
+    document.querySelector("#xp-label").textContent = `${profile.xp.toLocaleString("id-ID")} XP`;
+    const atMax = profile.level >= maxLevel;
+    document.querySelector("#xp-progress").value = atMax ? 100 : profile.xp % xpPerLevel;
+    document.querySelector("#next-level-label").textContent =
+      atMax ? "LEVEL MAKSIMUM" : `${xpPerLevel - (profile.xp % xpPerLevel)} XP ke level berikutnya`;
+    document.querySelector("#profile-stats").textContent =
+      `Top score ${profile.bestScore} · ${profile.totalGames} run · ${formatDuration(profile.totalPlaySeconds)} bermain`;
+
+    const titleSelect = document.querySelector("#title-select");
+    titleSelect.replaceChildren();
+    profile.unlockedTitles.forEach(title => {
+      const option = document.createElement("option");
+      option.value = title;
+      option.textContent = title;
+      titleSelect.append(option);
+    });
+    titleSelect.value = profile.activeTitle;
+
+    const cosmeticSelect = document.querySelector("#cosmetic-select");
+    cosmeticSelect.replaceChildren();
+    [["cyan", "Cyan"], ["violet", "Violet"]].forEach(([id, name]) => {
+      if (!profile.unlockedCosmetics.includes(id)) return;
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = name;
+      cosmeticSelect.append(option);
+    });
+    cosmeticSelect.value = profile.activeCosmetic;
+
+    const achievementList = document.querySelector("#achievement-list");
+    achievementList.replaceChildren();
+    achievements.forEach(item => {
+      const unlocked = profile.achievements.includes(item.id);
+      const li = document.createElement("li");
+      li.className = unlocked ? "unlocked" : "locked";
+      li.textContent = `${unlocked ? "✓" : "◇"} ${item.name} · title: ${item.title}`;
+      achievementList.append(li);
+    });
+
+    const archive = document.querySelector("#run-archive");
+    archive.replaceChildren();
+    if (!profile.runs.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "Belum ada run tersimpan.";
+      archive.append(empty);
+    } else {
+      profile.runs.forEach(run => {
+        const li = document.createElement("li");
+        const date = new Date(run.date).toLocaleString("id-ID");
+        li.textContent = `${date} · skor ${run.score} · ${formatDuration(run.durationSeconds)} · ${run.xpEarned} XP · ${run.title}`;
+        archive.append(li);
+      });
+    }
+  }
+
+  function formatDuration(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return minutes ? `${minutes}m ${remainder}d` : `${remainder}d`;
+  }
+
+  function awardXp(amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    profile.xp += amount;
+    runXpEarned += amount;
+    profile.level = levelFor(profile.xp);
+    unlockAchievements();
+    saveProfile();
+    renderProfile();
+  }
+
+  function awardMinuteXp() {
+    const completedMinutes = Math.floor(elapsedMs / 60000);
+    if (completedMinutes <= paidMinutes) return;
+    const award = completedMinutes - paidMinutes;
+    paidMinutes = completedMinutes;
+    awardXp(award);
+  }
+
+  function advanceClock() {
+    if (state !== "running" || lastClockAt === null) return;
+    const now = performance.now();
+    elapsedMs += Math.max(0, Math.min(1000, now - lastClockAt));
+    lastClockAt = now;
+    awardMinuteXp();
+  }
 
   function newFood() {
     const free = [];
@@ -83,15 +346,49 @@
     return free.length ? free[Math.floor(Math.random() * free.length)] : null;
   }
 
+  function tickInterval() {
+    return Math.max(65, 140 - Math.floor(score / 5) * 8);
+  }
+
+  function finishRun(result) {
+    if (!runStarted) return;
+    advanceClock();
+    lastClockAt = null;
+    runStarted = false;
+    profile.totalGames++;
+    const durationSeconds = Math.floor(elapsedMs / 1000);
+    profile.totalPlaySeconds += durationSeconds;
+    profile.bestScore = Math.max(profile.bestScore, score);
+    profile.runs.unshift({
+      score,
+      durationSeconds,
+      xpEarned: runXpEarned,
+      date: new Date().toISOString(),
+      title: profile.activeTitle,
+      result
+    });
+    profile.runs.length = Math.min(profile.runs.length, runLimit);
+    unlockAchievements();
+    saveProfile();
+    renderProfile();
+  }
+
   function reset() {
+    if (runStarted) finishRun("reset");
     clearInterval(timer);
     timer = null;
+    elapsedMs = 0;
+    runXpEarned = 0;
+    paidMinutes = 0;
+    lastClockAt = null;
+    runStarted = false;
     snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
     dir = nextDir = "right";
     score = 0;
     food = newFood();
     state = "ready";
     scoreEl.textContent = "0";
+    bestEl.textContent = String(profile.bestScore);
     statusEl.textContent = "READY";
     draw();
   }
@@ -99,9 +396,16 @@
   function start() {
     if (state === "running") return;
     if (state === "over") reset();
+    if (!runStarted) {
+      runStarted = true;
+      elapsedMs = 0;
+      runXpEarned = 0;
+      paidMinutes = 0;
+    }
     state = "running";
+    lastClockAt = performance.now();
     statusEl.textContent = "PLAY";
-    timer = setInterval(tick, Math.max(65, 140 - Math.floor(score / 5) * 8));
+    timer = setInterval(tick, tickInterval());
   }
 
   function steer(name) {
@@ -112,6 +416,7 @@
   }
 
   function tick() {
+    advanceClock();
     dir = nextDir;
     const head = { x: snake[0].x + dirs[dir].x, y: snake[0].y + dirs[dir].y };
     const eating = food && head.x === food.x && head.y === food.y;
@@ -119,20 +424,28 @@
     if (head.x < 0 || head.x >= count || head.y < 0 || head.y >= count ||
         body.some(p => p.x === head.x && p.y === head.y)) {
       clearInterval(timer); timer = null; state = "over";
-      statusEl.textContent = "GAME OVER"; return;
+      statusEl.textContent = "GAME OVER";
+      finishRun("game-over");
+      return;
     }
     snake.unshift(head);
     if (eating) {
       score++;
-      scoreEl.textContent = score;
-      if (score > best) {
-        best = score; bestEl.textContent = best;
-        localStorage.setItem("neon-snake-best", best);
+      profile.totalFood++;
+      scoreEl.textContent = String(score);
+      if (score > profile.bestScore) {
+        profile.bestScore = score;
+        bestEl.textContent = String(profile.bestScore);
       }
+      awardXp(10);
       food = newFood();
-      if (!food) { statusEl.textContent = "YOU WIN"; state = "over"; clearInterval(timer); return; }
+      if (!food) {
+        statusEl.textContent = "YOU WIN"; state = "over"; clearInterval(timer); timer = null;
+        finishRun("win");
+        return;
+      }
       clearInterval(timer);
-      timer = setInterval(tick, Math.max(65, 140 - Math.floor(score / 5) * 8));
+      timer = setInterval(tick, tickInterval());
     } else snake.pop();
     draw();
   }
@@ -149,32 +462,92 @@
       ctx.shadowColor = "#ff4fd8"; ctx.shadowBlur = 14; ctx.fillStyle = "#ff4fd8";
       ctx.fillRect(food.x * cell + 4, food.y * cell + 4, 12, 12);
     }
+    const palette = palettes[profile.activeCosmetic] || palettes.cyan;
     snake.forEach((p, i) => {
-      ctx.shadowColor = "#00e5ff"; ctx.shadowBlur = 12;
-      ctx.fillStyle = i ? "#00cfe8" : "#b4fff8";
+      ctx.shadowColor = palette.glow; ctx.shadowBlur = 12;
+      ctx.fillStyle = i ? palette.body : palette.head;
       ctx.fillRect(p.x * cell + 2, p.y * cell + 2, 16, 16);
     });
     ctx.shadowBlur = 0;
   }
 
   document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !panel.hidden) {
+      panel.hidden = true;
+      profileToggle.setAttribute("aria-expanded", "false");
+      profileToggle.focus();
+      return;
+    }
     const keys = {
       ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down",
       ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right"
     };
     if (keys[e.key]) { e.preventDefault(); steer(keys[e.key]); }
     if (e.key.toLowerCase() === "p") {
-      if (state === "running") { clearInterval(timer); timer = null; state = "paused"; statusEl.textContent = "PAUSED"; }
-      else start();
+      if (state === "running") {
+        advanceClock(); clearInterval(timer); timer = null; state = "paused";
+        lastClockAt = null; statusEl.textContent = "PAUSED";
+      } else start();
     }
   });
   document.querySelectorAll("[data-dir]").forEach(b =>
     b.addEventListener("click", () => steer(b.dataset.dir)));
   document.querySelector("#start").addEventListener("click", start);
   document.querySelector("#pause").addEventListener("click", () => {
-    if (state === "running") { clearInterval(timer); timer = null; state = "paused"; statusEl.textContent = "PAUSED"; }
+    if (state === "running") {
+      advanceClock(); clearInterval(timer); timer = null; state = "paused";
+      lastClockAt = null; statusEl.textContent = "PAUSED";
+    }
   });
   document.querySelector("#reset").addEventListener("click", reset);
+  profileToggle.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    profileToggle.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  document.addEventListener("click", e => {
+    if (!panel.hidden && !panel.contains(e.target) && !profileToggle.contains(e.target)) {
+      panel.hidden = true;
+      profileToggle.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.querySelector("#title-select").addEventListener("change", e => {
+    if (!profile.unlockedTitles.includes(e.target.value)) return;
+    profile.activeTitle = e.target.value;
+    saveProfile();
+    renderProfile();
+  });
+  document.querySelector("#cosmetic-select").addEventListener("change", e => {
+    if (!profile.unlockedCosmetics.includes(e.target.value)) return;
+    profile.activeCosmetic = e.target.value;
+    saveProfile();
+    renderProfile();
+    draw();
+  });
+  document.querySelector("#secret-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const code = document.querySelector("#secret-code").value.trim().toUpperCase();
+    const cosmetic = cosmeticCodes[code];
+    const result = document.querySelector("#secret-result");
+    if (!cosmetic) {
+      result.textContent = "Kode tidak dikenal.";
+      return;
+    }
+    if (profile.unlockedCosmetics.includes(cosmetic)) {
+      result.textContent = "Tema ini sudah terbuka.";
+      return;
+    }
+    profile.unlockedCosmetics.push(cosmetic);
+    profile.activeCosmetic = cosmetic;
+    document.querySelector("#secret-code").value = "";
+    result.textContent = "Tema Violet terbuka! Ini hanya kosmetik.";
+    saveProfile();
+    renderProfile();
+    draw();
+  });
+  bestEl.textContent = String(profile.bestScore);
+  unlockAchievements();
+  saveProfile();
+  renderProfile();
   reset();
 })();
 </script>
