@@ -2,6 +2,8 @@
 
 # Hi, I'm Falambons <img src="https://media.giphy.com/media/hvRJCLFzcasrR4ia7hF/giphy.gif" width="28">
 
+![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1000&color=00FF41&center=true&vCenter=true&width=500&lines=%3E+Hello%2C+world!;%3E+Building+cool+projects;%3E+Welcome+to+my+profile)
+
 **Web & Experimental Project Developer**
 
 Building practical tools and small experiments across web, Android, Python, and PHP.
@@ -13,8 +15,6 @@ Building practical tools and small experiments across web, Android, Python, and 
 [![GitHub](https://img.shields.io/badge/GitHub-Falambons-181717?style=for-the-badge&logo=github)](https://github.com/Falambons)
 
 </div>
-
-> Profile views are an approximate counter of badge loads, not a count of unique visitors. GitHub profile READMEs cannot reliably show how many people are online right now.
 
 ## Featured Projects
 
