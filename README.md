@@ -58,6 +58,14 @@ Building practical tools and small experiments across web, Android, Python, and 
 - 🧪 Building small tools and practical experiments
 - ⚙️ Improving code quality and project documentation
 
+## 🎮 Neon Arcade
+
+<p align="center">
+  <a href="https://falambons.github.io/Falambons/">
+    <img src="https://img.shields.io/badge/▶%20PLAY%20NEON%20SNAKE-00E5FF?style=for-the-badge&logo=html5&logoColor=07111a" alt="Play Neon Snake">
+  </a>
+</p>
+
 ## 📊 GitHub Stats
 
 <div align="center">
