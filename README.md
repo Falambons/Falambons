@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B1020,50:00E5FF,100:A855F7&height=190&section=header&text=FALAMBONS&fontSize=54&fontColor=EAFBFF&animation=fadeIn&fontAlignY=35&desc=WEB%20%2F%20EXPERIMENTAL%20PROJECTS&descAlignY=58&descSize=15" alt="Holographic cyan and violet cyberpunk banner">
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B1020,65:111827,100:30105D&height=190&section=header&text=FALAMBONS&fontSize=54&fontColor=EAFBFF&animation=fadeIn&fontAlignY=35&desc=WEB%20%2F%20EXPERIMENTAL%20PROJECTS&descAlignY=58&descSize=15" alt="Dark holographic cyan and violet cyberpunk banner">
 
 ![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1000&color=00E5FF&center=true&vCenter=true&width=500&lines=%3E+Hello%2C+world!;%3E+Building+cool+projects;%3E+Welcome+to+my+profile)
 
@@ -18,7 +18,7 @@ Building practical tools and small experiments across web, Android, Python, and 
 
 ## Featured Projects
 
-<table>
+<table width="100%">
   <tr>
     <td width="50%">
       <h3><a href="https://github.com/Falambons/Falambons-project">01 / Falambons Project</a></h3>
@@ -59,8 +59,8 @@ Building practical tools and small experiments across web, Android, Python, and 
 
 <div align="center">
 
-<img height="170" src="https://github-readme-stats.vercel.app/api?username=Falambons&show_icons=true&hide_border=true&include_all_commits=true&bg_color=0B1020&title_color=00E5FF&icon_color=A855F7&text_color=C9D1D9" alt="Falambons GitHub stats">
-<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Falambons&layout=compact&hide_border=true&bg_color=0B1020&title_color=00E5FF&text_color=C9D1D9" alt="Top languages">
+<img height="170" src="https://github-readme-stats.vercel.app/api?username=Falambons&show_icons=true&theme=tokyonight&hide_border=true&include_all_commits=true" alt="Falambons GitHub stats">
+<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Falambons&layout=compact&theme=tokyonight&hide_border=true" alt="Top languages">
 
 </div>
 
